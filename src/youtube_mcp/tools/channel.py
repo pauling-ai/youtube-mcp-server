@@ -1,10 +1,10 @@
 """Channel and video read tools."""
 
-from youtube_mcp.server import auth, mcp, quota
+from youtube_mcp.server import READ_ONLY, auth, mcp, quota
 from youtube_mcp.utils.formatting import format_video_summary
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_get_channel(
     channel_id: str | None = None,
     handle: str | None = None,
@@ -55,7 +55,7 @@ def youtube_get_channel(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_list_videos(
     channel_id: str | None = None,
     playlist_id: str | None = None,
@@ -142,7 +142,7 @@ def youtube_list_videos(
     return {"videos": videos, "total": total}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_get_video(video_id: str) -> dict:
     """Get detailed metadata and statistics for a specific video.
 

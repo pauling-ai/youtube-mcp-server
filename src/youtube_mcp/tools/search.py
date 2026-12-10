@@ -4,11 +4,11 @@ import json
 import urllib.parse
 import urllib.request
 
-from youtube_mcp.server import auth, mcp, quota
+from youtube_mcp.server import READ_ONLY, auth, mcp, quota
 from youtube_mcp.utils.formatting import format_video_summary
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_search(
     query: str,
     search_type: str = "video",
@@ -84,7 +84,7 @@ def youtube_search(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_search_suggestions(query: str, language: str = "en") -> dict:
     """Get YouTube autocomplete/search suggestions for a query.
 
@@ -116,7 +116,7 @@ def youtube_search_suggestions(query: str, language: str = "en") -> dict:
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_trending(
     region_code: str = "US",
     category_id: str | None = None,
@@ -154,7 +154,7 @@ def youtube_trending(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_get_categories(region_code: str = "US") -> dict:
     """List available YouTube video categories for a region.
 

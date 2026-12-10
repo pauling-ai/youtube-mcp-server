@@ -5,10 +5,10 @@ Uses two strategies:
 - youtube-transcript-api library for public/competitor videos (scraping, no auth needed)
 """
 
-from youtube_mcp.server import auth, mcp, quota
+from youtube_mcp.server import READ_ONLY, auth, mcp, quota
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_list_captions(video_id: str) -> dict:
     """List available caption tracks for a video you own.
 
@@ -38,7 +38,7 @@ def youtube_list_captions(video_id: str) -> dict:
     return {"video_id": video_id, "tracks": tracks}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_get_transcript(
     video_id: str,
     language: str = "en",
