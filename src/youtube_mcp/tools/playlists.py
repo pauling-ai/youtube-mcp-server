@@ -1,9 +1,9 @@
 """Playlist management tools."""
 
-from youtube_mcp.server import auth, mcp, quota
+from youtube_mcp.server import READ_ONLY, WRITE_ADDS, WRITE_DELETES, WRITE_OVERWRITES, auth, mcp, quota
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_list_playlists(
     channel_id: str | None = None,
     mine: bool = False,
@@ -62,7 +62,7 @@ def youtube_list_playlists(
     return {"playlists": playlists, "total": total}
 
 
-@mcp.tool()
+@mcp.tool(annotations=WRITE_ADDS)
 def youtube_create_playlist(
     title: str,
     description: str = "",
@@ -98,7 +98,7 @@ def youtube_create_playlist(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=WRITE_OVERWRITES)
 def youtube_update_playlist(
     playlist_id: str,
     title: str | None = None,
@@ -152,7 +152,7 @@ def youtube_update_playlist(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=WRITE_DELETES)
 def youtube_delete_playlist(playlist_id: str) -> dict:
     """Delete a playlist. This action is irreversible and does not delete the
     videos in it, only the playlist itself.
@@ -168,7 +168,7 @@ def youtube_delete_playlist(playlist_id: str) -> dict:
     return {"playlist_id": playlist_id, "deleted": True}
 
 
-@mcp.tool()
+@mcp.tool(annotations=WRITE_ADDS)
 def youtube_add_to_playlist(playlist_id: str, video_id: str, position: int | None = None) -> dict:
     """Add a video to a playlist.
 
@@ -203,7 +203,7 @@ def youtube_add_to_playlist(playlist_id: str, video_id: str, position: int | Non
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=WRITE_DELETES)
 def youtube_remove_from_playlist(playlist_item_id: str) -> dict:
     """Remove a video from a playlist.
 

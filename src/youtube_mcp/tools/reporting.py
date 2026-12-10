@@ -7,10 +7,10 @@ Reports are generated daily and available for 60 days.
 
 import urllib.request
 
-from youtube_mcp.server import auth, mcp
+from youtube_mcp.server import READ_ONLY, WRITE_ADDS, auth, mcp
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_reporting_list_types() -> dict:
     """List available report types that can be scheduled.
 
@@ -34,7 +34,7 @@ def youtube_reporting_list_types() -> dict:
     return {"report_types": report_types, "total": len(report_types)}
 
 
-@mcp.tool()
+@mcp.tool(annotations=WRITE_ADDS)
 def youtube_reporting_create_job(report_type_id: str, name: str | None = None) -> dict:
     """Schedule a reporting job. Reports will be generated daily.
 
@@ -61,7 +61,7 @@ def youtube_reporting_create_job(report_type_id: str, name: str | None = None) -
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_reporting_list_jobs() -> dict:
     """List all active reporting jobs."""
     reporting = auth.build_youtube_reporting_service()
@@ -79,7 +79,7 @@ def youtube_reporting_list_jobs() -> dict:
     return {"jobs": jobs, "total": len(jobs)}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_reporting_list_reports(job_id: str) -> dict:
     """List available reports for a job.
 
@@ -104,7 +104,7 @@ def youtube_reporting_list_reports(job_id: str) -> dict:
     return {"job_id": job_id, "reports": reports, "total": len(reports)}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_reporting_download(download_url: str) -> dict:
     """Download a report CSV.
 

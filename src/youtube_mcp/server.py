@@ -3,6 +3,7 @@
 import os
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 
 from youtube_mcp.auth import YouTubeAuth
 from youtube_mcp.utils.quota import QuotaTracker
@@ -21,10 +22,18 @@ auth = YouTubeAuth(
 quota = QuotaTracker()
 
 
+# Tool annotations (MCP spec hints; clients can filter tools on readOnlyHint).
+# Every @mcp.tool() below passes one of these.
+READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True)
+WRITE_ADDS = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False)
+WRITE_OVERWRITES = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True)
+WRITE_DELETES = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True)
+
+
 # --- Auth tools ---
 
 
-@mcp.tool()
+@mcp.tool(annotations=WRITE_ADDS)
 def youtube_auth() -> dict:
     """Initiate OAuth 2.0 authentication flow.
 
@@ -38,7 +47,7 @@ def youtube_auth() -> dict:
         return {"status": "error", "detail": str(e)}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_auth_status() -> dict:
     """Check current authentication status and quota usage."""
     return {
