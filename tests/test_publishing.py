@@ -25,11 +25,17 @@ class TestUploadVideo:
             file_path="/tmp/video.mp4",
             title="My Video",
             description="A test",
+            made_for_kids=True,
+            contains_synthetic_media=True,
         )
         assert result["id"] == "new123"
         assert result["url"] == "https://www.youtube.com/watch?v=new123"
-        assert result["quota_cost"] == 1600
+        assert result["quota_cost"] == 1
         mock_quota.consume.assert_called_once_with("video_insert")
+        status = mock_yt.videos().insert.call_args.kwargs["body"]["status"]
+        assert status["selfDeclaredMadeForKids"] is True
+        assert status["containsSyntheticMedia"] is True
+        assert status["privacyStatus"] == "private"
 
     @patch("youtube_mcp.tools.publishing.quota")
     def test_upload_file_not_found(self, mock_quota):
@@ -38,6 +44,8 @@ class TestUploadVideo:
         result = youtube_upload_video(
             file_path="/nonexistent/video.mp4",
             title="Test",
+            made_for_kids=False,
+            contains_synthetic_media=False,
         )
         assert "error" in result
         mock_quota.consume.assert_not_called()
@@ -240,3 +248,38 @@ class TestDeleteVideo:
         result = youtube_delete_video("vid1")
         assert result["deleted"] is True
         mock_quota.consume.assert_called_once_with("delete")
+
+
+SCHEDULED = {
+    "privacyStatus": "private",
+    "publishAt": "2027-01-01T10:00:00Z",
+    "embeddable": False,
+    "license": "youtube",
+    "publicStatsViewable": True,
+}
+
+
+def _sent_status(mock_auth, **changes):
+    from youtube_mcp.tools.publishing import youtube_update_video
+
+    mock_yt = MagicMock()
+    mock_auth.build_youtube_service.return_value = mock_yt
+    mock_yt.videos().list().execute.return_value = {
+        "items": [{"id": "vid1", "snippet": {"title": "T"}, "status": dict(SCHEDULED)}]
+    }
+    youtube_update_video(video_id="vid1", **changes)
+    return mock_yt.videos().update.call_args.kwargs["body"]["status"]
+
+
+class TestStatusPreservation:
+    @patch("youtube_mcp.tools.publishing.auth")
+    @patch("youtube_mcp.tools.publishing.quota")
+    def test_ai_label_keeps_schedule_and_settings(self, mock_quota, mock_auth):
+        sent = _sent_status(mock_auth, contains_synthetic_media=True)
+        assert sent == {**SCHEDULED, "containsSyntheticMedia": True}
+
+    @patch("youtube_mcp.tools.publishing.auth")
+    @patch("youtube_mcp.tools.publishing.quota")
+    def test_setting_visibility_clears_schedule(self, mock_quota, mock_auth):
+        sent = _sent_status(mock_auth, privacy_status="private")
+        assert "publishAt" not in sent

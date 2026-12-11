@@ -157,7 +157,7 @@ On first use, the server will open a browser window for Google OAuth consent. Si
 
 | Tool | Description |
 |------|-------------|
-| `youtube_search` | Search YouTube (100 quota units per call) |
+| `youtube_search` | Search YouTube (1 of 100 searches a day) |
 | `youtube_search_suggestions` | Get autocomplete suggestions (no quota cost) |
 | `youtube_trending` | Get trending videos by region/category |
 | `youtube_get_categories` | List video categories for a region |
@@ -202,14 +202,13 @@ On first use, the server will open a browser window for Google OAuth consent. Si
 | `youtube_analytics_revenue_by_video` | Per-video revenue |
 | `youtube_analytics_retention` | Audience retention curve for a video |
 
-### Publishing (4 tools)
+### Publishing (3 tools)
 
 | Tool | Description |
 |------|-------------|
-| `youtube_upload_video` | Upload a video (1,600 quota units) |
-| `youtube_update_video` | Update video metadata |
+| `youtube_upload_video` | Upload a video (1 of 100 uploads a day; requires `made_for_kids` and `contains_synthetic_media`) |
+| `youtube_update_video` | Update video metadata, schedule, audience and AI-content label |
 | `youtube_set_thumbnail` | Upload custom thumbnail |
-| `youtube_delete_video` | Delete a video |
 
 ### Playlists (4 tools)
 
@@ -240,15 +239,15 @@ On first use, the server will open a browser window for Google OAuth consent. Si
 
 ## Quota Management
 
-The YouTube Data API v3 has a default daily quota of **10,000 units**. This server tracks quota usage client-side and **hard-fails** when the quota is exhausted.
+Since June 2026 the YouTube Data API v3 gives `search.list` and `videos.insert` their own daily buckets (by default **100 calls a day** each); all other methods share **10,000 units a day** ([revision history](https://developers.google.com/youtube/data/revision_history)). This server tracks usage client-side and **hard-fails** when a limit is reached.
 
-Key costs:
+Key costs in the shared pool:
 - Most read operations: **1 unit**
-- Search: **100 units**
 - Write operations: **50 units**
-- Video upload: **1,600 units**
 
 Use `youtube_auth_status` to check current quota usage.
+
+Deleting videos, comments and playlists is deliberately not exposed as a tool: deletion is permanent, so do it in YouTube Studio.
 
 ## Environment Variables
 
