@@ -4,8 +4,10 @@ Users must provide their own client_secret.json from their Google Cloud project.
 On first use, a browser-based OAuth consent flow runs and stores the token locally.
 """
 
+import contextlib
 import json
 import os
+import sys
 from pathlib import Path
 
 from google.auth.transport.requests import Request
@@ -42,9 +44,11 @@ class YouTubeAuth:
         client_secret_path: str | Path | None = None,
         config_dir: str | Path | None = None,
         api_key: str | None = None,
+        interactive: bool = True,
     ):
         self.config_dir = Path(config_dir) if config_dir else DEFAULT_CONFIG_DIR
         self.token_path = self.config_dir / TOKEN_FILE
+        self.interactive = interactive
         self._credentials: Credentials | None = None
 
         # Resolve client_secret.json path
@@ -123,6 +127,12 @@ class YouTubeAuth:
                 # Refresh failed, need to re-auth
                 pass
 
+        if not self.interactive:
+            raise AuthError(
+                "This channel's sign-in is missing, expired or revoked. "
+                "Sign it in again with `youtube-studio-mcp login`."
+            )
+
         # Either no token, expired without refresh, or scopes insufficient.
         # Drop the stale token so we do not keep reusing it.
         if creds is not None and not self._has_required_scopes(creds):
@@ -141,7 +151,12 @@ class YouTubeAuth:
             flow = InstalledAppFlow.from_client_secrets_file(
                 str(self.client_secret_path), SCOPES
             )
-            creds = flow.run_local_server(port=0)
+            # The sign-in helper prints the consent URL; keep that off the MCP stream.
+            with contextlib.redirect_stdout(sys.stderr):
+                # select_account: let each sign-in pick a different account or channel
+                creds = flow.run_local_server(
+                    port=0, timeout_seconds=300, prompt="consent select_account"
+                )
             self._save_token(creds)
             self._credentials = creds
             return creds

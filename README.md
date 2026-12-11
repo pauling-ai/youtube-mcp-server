@@ -136,14 +136,30 @@ Add to your MCP settings:
 
 On first use, the server will open a browser window for Google OAuth consent. Sign in with the account that owns your YouTube channel and grant the requested permissions. The token is saved to `~/.youtube-mcp/token.json` and auto-refreshes.
 
+## Multiple Channels
+
+To use more than one channel, sign each one in once:
+
+```bash
+youtube-studio-mcp login            # pick the account and channel in the browser
+youtube-studio-mcp channels         # list signed-in channels
+youtube-studio-mcp logout @handle   # forget one
+```
+
+Each channel's token is stored in `~/.youtube-mcp/channels/<channel id>/`, and all of them use the same `client_secret.json`. An existing `token.json` sign-in is moved there on your first `login`. If the OAuth consent screen is in **Testing**, add every account as a test user.
+
+Tools then take an optional `channel` argument (handle, title or ID). Without it the server uses `YOUTUBE_MCP_CHANNEL`, then the only signed-in channel, and otherwise asks which one instead of guessing. Results include `signed_in_as`. An expired sign-in is reported rather than reopening the browser: run `login` again.
+
+For one default channel per project, set `YOUTUBE_MCP_CHANNEL` in that project's MCP configuration.
+
 ## Tools Reference
 
 ### Auth & Setup (2 tools)
 
 | Tool | Description |
 |------|-------------|
-| `youtube_auth` | Initiate OAuth 2.0 flow |
-| `youtube_auth_status` | Check auth state and quota usage |
+| `youtube_auth` | Sign in a channel (OAuth 2.0 flow) |
+| `youtube_auth_status` | List signed-in channels and quota usage |
 
 ### Channel & Video (3 tools)
 
@@ -256,6 +272,7 @@ Use `youtube_auth_status` to check current quota usage.
 |----------|-------------|
 | `YOUTUBE_MCP_CLIENT_SECRET` | Path to `client_secret.json` |
 | `YOUTUBE_MCP_CONFIG_DIR` | Config directory (default: `~/.youtube-mcp`) |
+| `YOUTUBE_MCP_CHANNEL` | Default channel when several are signed in |
 | `YOUTUBE_API_KEY` | API key for public-only operations |
 
 ## Development
