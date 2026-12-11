@@ -1,6 +1,9 @@
 """Tests for bulk reporting tools with mocked YouTube API."""
 
+import urllib.request
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 
 class TestListTypes:
@@ -95,6 +98,9 @@ class TestListReports:
         assert result["reports"][0]["report_id"] == "report1"
 
 
+REPORT_URL = "https://youtubereporting.googleapis.com/v1/media/report"
+
+
 class TestDownload:
     @patch("youtube_mcp.tools.reporting.auth")
     @patch("youtube_mcp.tools.reporting.urllib.request.urlopen")
@@ -110,7 +116,7 @@ class TestDownload:
         mock_resp.read.return_value = csv_content.encode("utf-8")
         mock_urlopen.return_value = mock_resp
 
-        result = youtube_reporting_download("https://example.com/report.csv")
+        result = youtube_reporting_download(REPORT_URL)
         assert result["row_count"] == 2
         assert result["truncated"] is False
         assert "date,views,watch_time" in result["content"]
@@ -124,5 +130,38 @@ class TestDownload:
         mock_creds.token = "test-token"
         mock_auth.credentials = mock_creds
 
-        result = youtube_reporting_download("https://example.com/report.csv")
+        result = youtube_reporting_download(REPORT_URL)
         assert "error" in result
+
+    @pytest.mark.parametrize("url", [
+        "https://example.com/report.csv",
+        "http://youtubereporting.googleapis.com/report.csv",
+        "https://youtubereporting.googleapis.com.evil.example/report.csv",
+        "https://youtubereporting.googleapis.com@evil.example/report.csv",
+        "https://youtubereporting.googleapis.com\\@evil.example/report.csv",
+        "file:///etc/passwd",
+        "not a url",
+    ])
+    @patch("youtube_mcp.tools.reporting.auth")
+    @patch("youtube_mcp.tools.reporting.urllib.request.urlopen")
+    def test_refuses_other_addresses(self, mock_urlopen, mock_auth, url):
+        from youtube_mcp.tools.reporting import youtube_reporting_download
+
+        assert "Refused" in youtube_reporting_download(url)["error"]
+        mock_urlopen.assert_not_called()
+
+    @patch("youtube_mcp.tools.reporting.auth")
+    @patch("youtube_mcp.tools.reporting.urllib.request.urlopen")
+    def test_token_is_not_forwarded_on_redirect(self, mock_urlopen, mock_auth):
+        from youtube_mcp.tools.reporting import youtube_reporting_download
+
+        mock_auth.credentials.token = "test-token"
+        mock_urlopen.return_value.read.return_value = b"a\n1\n"
+        youtube_reporting_download(REPORT_URL)
+
+        sent = mock_urlopen.call_args.args[0]
+        assert sent.unredirected_hdrs["Authorization"] == "Bearer test-token"
+        followed = urllib.request.HTTPRedirectHandler().redirect_request(
+            sent, None, 302, "Found", {}, "https://evil.example/steal"
+        )
+        assert not followed.has_header("Authorization")
