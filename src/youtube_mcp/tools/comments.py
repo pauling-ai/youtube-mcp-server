@@ -126,7 +126,7 @@ def youtube_reply_to_comment(parent_id: str, text: str) -> dict:
     }
 
 
-@mcp.tool()
+# Not exposed as a tool: deletion is permanent. Delete in YouTube Studio instead.
 def youtube_delete_comment(comment_id: str) -> dict:
     """Delete a comment. This action is irreversible.
 

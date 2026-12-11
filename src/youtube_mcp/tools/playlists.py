@@ -152,7 +152,7 @@ def youtube_update_playlist(
     }
 
 
-@mcp.tool()
+# Not exposed as a tool: deletion is permanent. Delete in YouTube Studio instead.
 def youtube_delete_playlist(playlist_id: str) -> dict:
     """Delete a playlist. This action is irreversible and does not delete the
     videos in it, only the playlist itself.

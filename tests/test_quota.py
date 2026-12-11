@@ -23,15 +23,16 @@ def test_consume_list():
 def test_consume_search():
     tracker = QuotaTracker()
     tracker.consume("search")
-    assert tracker.used == 100
+    assert tracker.used == 0
+    assert tracker.status()["searches_used"] == 1
 
 
 def test_consume_multiple():
     tracker = QuotaTracker()
     tracker.consume("list")
-    tracker.consume("search")
+    tracker.consume("update")
     tracker.consume("list", count=3)
-    assert tracker.used == 104  # 1 + 100 + 3
+    assert tracker.used == 54  # 1 + 50 + 3
 
 
 def test_exhaust_quota():
@@ -43,27 +44,29 @@ def test_exhaust_quota():
     assert exc_info.value.limit == 50
 
 
-def test_exhaust_quota_search():
-    tracker = QuotaTracker(daily_limit=150)
-    tracker.consume("search")  # 100
-    with pytest.raises(QuotaExhaustedError):
-        tracker.consume("search")  # would be 200, over 150
+def test_search_and_upload_have_their_own_limits():
+    tracker = QuotaTracker()
+    for operation in ("search", "video_insert"):
+        tracker.consume(operation, count=100)
+        with pytest.raises(QuotaExhaustedError):
+            tracker.consume(operation)
+    assert tracker.used == 0  # the shared pool is untouched
 
 
 def test_status():
     tracker = QuotaTracker(daily_limit=10_000)
-    tracker.consume("search")
+    tracker.consume("update")
     status = tracker.status()
-    assert status["used"] == 100
-    assert status["remaining"] == 9_900
+    assert status["used"] == 50
+    assert status["remaining"] == 9_950
     assert status["limit"] == 10_000
     assert status["date"] == str(date.today())
 
 
 def test_resets_on_new_day():
     tracker = QuotaTracker(daily_limit=10_000)
-    tracker.consume("search")
-    assert tracker.used == 100
+    tracker.consume("update")
+    assert tracker.used == 50
 
     # Simulate next day
     with patch("youtube_mcp.utils.quota.date") as mock_date:

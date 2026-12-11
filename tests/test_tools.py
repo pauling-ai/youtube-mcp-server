@@ -144,7 +144,7 @@ class TestSearch:
         result = youtube_search("test query")
         assert len(result["results"]) == 1
         assert result["results"][0]["video_id"] == "vid1"
-        assert result["quota_cost"] == 100
+        assert result["quota_cost"] == 1
         mock_quota.consume.assert_called_once_with("search")
 
 

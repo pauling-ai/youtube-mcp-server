@@ -169,6 +169,8 @@ def youtube_get_video(video_id: str) -> dict:
     status = video.get("status", {})
     summary["privacy"] = status.get("privacyStatus")
     summary["publish_at"] = status.get("publishAt")
+    summary["made_for_kids"] = status.get("madeForKids")
+    summary["contains_synthetic_media"] = status.get("containsSyntheticMedia")
     summary["license"] = status.get("license")
     summary["embeddable"] = status.get("embeddable")
     summary["topic_categories"] = video.get("topicDetails", {}).get("topicCategories", [])

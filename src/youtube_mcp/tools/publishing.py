@@ -11,6 +11,8 @@ from youtube_mcp.server import auth, mcp, quota
 def youtube_upload_video(
     file_path: str,
     title: str,
+    made_for_kids: bool,
+    contains_synthetic_media: bool,
     description: str = "",
     tags: list[str] | None = None,
     category_id: str = "22",
@@ -19,11 +21,14 @@ def youtube_upload_video(
 ) -> dict:
     """Upload a video to YouTube.
 
-    Costs 1,600 quota units. Video is uploaded as private by default.
+    Uses 1 of the 100 daily uploads. Video is uploaded as private by default.
 
     Args:
         file_path: Absolute path to the video file
         title: Video title (max 100 characters)
+        made_for_kids: Legal audience declaration (COPPA). Ask the user; never guess.
+        contains_synthetic_media: True if the video shows realistic AI-generated or altered
+            content (sets YouTube's disclosure label). Ask the user if unsure.
         description: Video description (max 5,000 characters)
         tags: List of tags
         category_id: YouTube category ID (default "22" = People & Blogs)
@@ -45,7 +50,8 @@ def youtube_upload_video(
         },
         "status": {
             "privacyStatus": privacy_status,
-            "selfDeclaredMadeForKids": False,
+            "selfDeclaredMadeForKids": made_for_kids,
+            "containsSyntheticMedia": contains_synthetic_media,
         },
     }
 
@@ -67,8 +73,10 @@ def youtube_upload_video(
         "title": response["snippet"]["title"],
         "privacy": response["status"]["privacyStatus"],
         "publish_at": response["status"].get("publishAt"),
+        "made_for_kids": made_for_kids,
+        "contains_synthetic_media": contains_synthetic_media,
         "url": f"https://www.youtube.com/watch?v={response['id']}",
-        "quota_cost": 1600,
+        "quota_cost": 1,
     }
 
 
@@ -82,6 +90,7 @@ def youtube_update_video(
     privacy_status: str | None = None,
     publish_at: str | None = None,
     made_for_kids: bool | None = None,
+    contains_synthetic_media: bool | None = None,
 ) -> dict:
     """Update metadata for an existing video.
 
@@ -96,6 +105,7 @@ def youtube_update_video(
         privacy_status: "private", "public", or "unlisted"
         publish_at: ISO 8601 datetime to schedule publishing (requires privacy_status="private" — either passed explicitly here or already set on the video).
         made_for_kids: COPPA self-declaration. Pass True/False to set selfDeclaredMadeForKids. Videos that were uploaded without this declaration cannot be published until it is set.
+        contains_synthetic_media: Set or clear YouTube's AI/altered-content disclosure label.
     """
     quota.consume("list")
     youtube = auth.build_youtube_service()
@@ -122,15 +132,24 @@ def youtube_update_video(
 
     body = {"id": video_id, "snippet": snippet}
 
-    if privacy_status is not None or publish_at is not None or made_for_kids is not None:
+    status_changes = (privacy_status, publish_at, made_for_kids, contains_synthetic_media)
+    if any(value is not None for value in status_changes):
         effective_privacy = privacy_status or status.get("privacyStatus", "private")
-        new_status = {"privacyStatus": effective_privacy}
+        # videos.update may reset status settings that are left out, so carry them over.
+        keep = ("embeddable", "license", "publicStatsViewable")
+        new_status = {key: status[key] for key in keep if key in status}
+        new_status["privacyStatus"] = effective_privacy
+        # Keep an existing schedule unless the caller is changing visibility.
+        if privacy_status is None and status.get("publishAt"):
+            new_status["publishAt"] = status["publishAt"]
         if publish_at:
             if effective_privacy != "private":
                 return {"error": "publish_at requires privacy_status='private'"}
             new_status["publishAt"] = publish_at
         if made_for_kids is not None:
             new_status["selfDeclaredMadeForKids"] = made_for_kids
+        if contains_synthetic_media is not None:
+            new_status["containsSyntheticMedia"] = contains_synthetic_media
         body["status"] = new_status
         parts = "snippet,status"
     else:
@@ -180,7 +199,7 @@ def youtube_set_thumbnail(video_id: str, file_path: str) -> dict:
     return {"video_id": video_id, "updated": True}
 
 
-@mcp.tool()
+# Not exposed as a tool: deletion is permanent. Delete in YouTube Studio instead.
 def youtube_delete_video(video_id: str) -> dict:
     """Delete a video. This action is irreversible.
 
