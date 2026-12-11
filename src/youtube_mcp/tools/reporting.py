@@ -9,6 +9,8 @@ import urllib.request
 
 from youtube_mcp.server import auth, mcp
 
+_REPORT_HOST = "youtubereporting.googleapis.com"
+
 
 @mcp.tool()
 def youtube_reporting_list_types() -> dict:
@@ -114,10 +116,15 @@ def youtube_reporting_download(download_url: str) -> dict:
     Args:
         download_url: Download URL from youtube_reporting_list_reports
     """
-    credentials = auth.credentials
-    headers = {"Authorization": f"Bearer {credentials.token}"}
-
-    req = urllib.request.Request(download_url, headers=headers)
+    # The request carries the OAuth token, so check the host urllib will really contact.
+    try:
+        req = urllib.request.Request(download_url)
+    except ValueError:
+        req = None
+    if req is None or req.type != "https" or req.host != _REPORT_HOST:
+        return {"error": f"Refused: only https://{_REPORT_HOST} report URLs are allowed."}
+    # An unredirected header is not forwarded if the server answers with a redirect.
+    req.add_unredirected_header("Authorization", f"Bearer {auth.credentials.token}")
     try:
         resp = urllib.request.urlopen(req, timeout=60)
         content = resp.read().decode("utf-8")
